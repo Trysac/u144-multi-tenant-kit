@@ -36,7 +36,7 @@ with tenant_scope("tenant-123"):
 - `TenantMiddleware(app, *, resolve: Callable[[str], bool], ...)`: WSGI middleware enforcing tenant resolution.
 - `TenantError`: Exception with code `no_tenant`, `tenant_switch`, `invalid_tenant`, or `invalid_identifier`.
 
-## Why not <best-known alternative>?
+## Why not an existing alternative?
 
 Unlike frameworks like `django-tenants` that impose specific ORM or schema architectures, this kit provides a lightweight, framework-agnostic set of primitives for implementing database-enforced row-level isolation in any standard Python/Postgres stack.
 
