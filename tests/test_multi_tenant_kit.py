@@ -420,3 +420,11 @@ def test_adversarial_identifier_and_tenant_inputs() -> None:
         with pytest.raises(TenantError) as exc_id:
             rls_policy_sql(bad_id)
         assert exc_id.value.code == "invalid_identifier"
+
+
+def test_rls_policy_sql_casts_the_setting_for_typed_columns() -> None:
+    sql = rls_policy_sql("orders", column_type="uuid")
+    assert sql.count("NULLIF(current_setting('app.tenant_id', true), '')::uuid") == 2
+    with pytest.raises(TenantError) as exc:
+        rls_policy_sql("orders", column_type="uuid) OR (true")
+    assert exc.value.code == "invalid_identifier"

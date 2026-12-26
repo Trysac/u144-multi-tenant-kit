@@ -7,6 +7,10 @@ adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0.html).
 
 ## [Unreleased]
 
+### Fixed
+
+- `rls_policy_sql` works on `uuid`, `bigint` and `integer` tenant columns through `column_type`; PostgreSQL refused the policy before.
+
 ### Added
 
 - Add multi-tenant-kit with contextvar tenant scope, Postgres RLS policy generator, transaction-local tenant binding, and WSGI middleware.

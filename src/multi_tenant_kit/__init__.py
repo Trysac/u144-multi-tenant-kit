@@ -97,6 +97,9 @@ def _validate_setting(setting: str) -> None:
         raise TenantError("invalid_identifier", "Invalid configuration setting identifier")
 
 
+_COLUMN_TYPES = frozenset({"text", "uuid", "bigint", "integer"})
+
+
 def current_tenant() -> str:
     """Return the currently active tenant identifier.
 
@@ -155,26 +158,38 @@ def rls_policy_sql(
     *,
     column: str = "tenant_id",
     setting: str = "app.tenant_id",
+    column_type: str = "text",
 ) -> str:
     """Generate PostgreSQL Row Level Security (RLS) SQL statements for a table.
 
     Returns ALTER TABLE ... ENABLE ROW LEVEL SECURITY, ALTER TABLE ... FORCE ROW LEVEL SECURITY,
     and CREATE POLICY statements configured to compare column with current_setting(setting, true).
 
+    PostgreSQL has no ``uuid = text`` or ``bigint = text`` operator, so pass ``column_type`` (one of
+    ``text``, ``uuid``, ``bigint`` or ``integer``) when the tenant column is not text. An unbound
+    transaction still sees no rows.
+
     Raises:
-        TenantError: with code 'invalid_identifier' if table, column, or setting is malformed.
+        TenantError: with code 'invalid_identifier' if table, column, or setting is malformed, or
+            column_type is not supported.
     """
+    if column_type not in _COLUMN_TYPES:
+        raise TenantError("invalid_identifier", "Unsupported tenant column type")
     _validate_identifier(table)
     _validate_identifier(column)
     _validate_setting(setting)
 
     policy_name = f"{table}_tenant_isolation"
+    value = f"current_setting('{setting}', true)"
+    if column_type != "text":
+        # After a bound transaction the setting is '', which these types cannot parse.
+        value = f"NULLIF({value}, '')::{column_type}"
     return (
         f'ALTER TABLE "{table}" ENABLE ROW LEVEL SECURITY;\n'
         f'ALTER TABLE "{table}" FORCE ROW LEVEL SECURITY;\n'
         f'CREATE POLICY "{policy_name}" ON "{table}" '
-        f'USING ("{column}" = current_setting(\x27{setting}\x27, true)) '
-        f'WITH CHECK ("{column}" = current_setting(\x27{setting}\x27, true));'
+        f'USING ("{column}" = {value}) '
+        f'WITH CHECK ("{column}" = {value});'
     )
 
 

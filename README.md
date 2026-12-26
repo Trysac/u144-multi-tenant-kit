@@ -31,7 +31,7 @@ with tenant_scope("tenant-123"):
 
 - `current_tenant() -> str`: Returns active tenant ID (raises `TenantError('no_tenant')` if unbound).
 - `tenant_scope(tenant_id: str) -> AbstractContextManager[None]`: Context manager for `ContextVar` scoping. Raises `TenantError` on invalid formats or nested tenant switches.
-- `rls_policy_sql(table: str, *, column: str = "tenant_id", setting: str = "app.tenant_id") -> str`: Generates strict RLS policy DDL.
+- `rls_policy_sql(table: str, *, column: str = "tenant_id", setting: str = "app.tenant_id", column_type: str = "text") -> str`: Generates strict RLS policy DDL. Set `column_type` to `uuid`, `bigint` or `integer` when the tenant column is not text. Superusers and `BYPASSRLS` roles are not restricted by any policy.
 - `bind_tenant(cursor: Any, *, setting: str = "app.tenant_id") -> None`: Executes `set_config(setting, tenant, true)` on a DB-API cursor.
 - `TenantMiddleware(app, *, resolve: Callable[[str], bool], ...)`: WSGI middleware enforcing tenant resolution.
 - `TenantError`: Exception with code `no_tenant`, `tenant_switch`, `invalid_tenant`, or `invalid_identifier`.
